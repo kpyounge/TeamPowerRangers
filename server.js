@@ -911,8 +911,16 @@ function validateHabit(body) {
         stack_id: stackId
     };
 }
-// Returns the other unchecked habits in the same custom stack.
-async function getUncheckedStackHabitIds(connection, userId, stackId, checkedHabitId, date) {
+// Returns unchecked habits that come BEFORE the checked habit
+// in the same stack. These habits are considered skipped.
+async function getUncheckedStackHabitIds(
+    connection,
+    userId,
+    stackId,
+    checkedHabitId,
+    checkedSortOrder,
+    date
+) {
     const [rows] = await connection.execute(
         `SELECT h.habit_id
          FROM habit h
@@ -922,9 +930,16 @@ async function getUncheckedStackHabitIds(connection, userId, stackId, checkedHab
          WHERE h.user_id = ?
            AND h.stack_id = ?
            AND h.habit_id <> ?
+           AND h.sort_order < ?
            AND c.habit_id IS NULL
          ORDER BY h.sort_order, h.habit_id`,
-        [date, userId, stackId, checkedHabitId]
+        [
+            date,
+            userId,
+            stackId,
+            checkedHabitId,
+            checkedSortOrder
+        ]
     );
 
     return rows.map(row => row.habit_id);
@@ -1052,12 +1067,13 @@ app.put('/api/habits/:id/check', authenticateToken, async (req, res) => {
 
 if (checked && existing[0].stack_id) {
     skippedIds = await getUncheckedStackHabitIds(
-        connection,
-        req.user.user_id,
-        existing[0].stack_id,
-        habitId,
-        date
-    );
+    connection,
+    req.user.user_id,
+    existing[0].stack_id,
+    habitId,
+    existing[0].sort_order,
+    date
+);
 }
 
 await connection.end();
