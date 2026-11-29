@@ -728,11 +728,11 @@ body {
    theme's text color (white in dark mode, black in light mode).
    Existing habits stay plain and regular weight. */
 .habit-row.working_on {
-    box-shadow: none;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.25);
 }
 
 .habit-row.working_on .habit-name {
-    font-weight: 400;
+    font-weight: 900;
 }
 
 .habit-row.current .habit-name {
