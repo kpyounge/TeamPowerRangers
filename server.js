@@ -930,15 +930,19 @@ async function getUncheckedStackHabitIds(
          WHERE h.user_id = ?
            AND h.stack_id = ?
            AND h.habit_id <> ?
-           AND h.sort_order < ?
+           AND (COALESCE(h.sort_order, 0) < ?
+            OR (COALESCE(h.sort_order, 0) = ? AND h.habit_id < ?))
            AND c.habit_id IS NULL
          ORDER BY h.sort_order, h.habit_id`,
-        [
+                [
             date,
             userId,
             stackId,
             checkedHabitId,
-            checkedSortOrder
+            checkedSortOrder || 0,
+            checkedSortOrder || 0,
+            checkedSortOrder || 0,
+            checkedHabitId
         ]
     );
 

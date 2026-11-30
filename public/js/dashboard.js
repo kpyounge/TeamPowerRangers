@@ -633,7 +633,20 @@ async function toggleHabit(habitId, isChecked) {
     habit.completed = isChecked;
     renderStacks();
 
+    // Shake the skipped habits RIGHT AWAY, before waiting on the server
+    let shakeDone = Promise.resolve();
+    if (isChecked) {
+        const skippedIds = getSkippedHabitIds(habit);
+        skippedIds.forEach(id => shakeHabitRow(id));
+        if (skippedIds.length > 0) {
+            // the shake lasts 0.5s; don't redraw the page in the middle of it
+            shakeDone = new Promise(resolve => setTimeout(resolve, 500));
+        }
+    }
+
     const result = await DataModel.setHabitCheck(habitId, todayString(), isChecked);
+    await shakeDone;
+
     if (!result.ok) {
         habit.completed = !isChecked; // put the checkbox back
         renderStacks();
@@ -651,11 +664,17 @@ async function toggleHabit(habitId, isChecked) {
         showToast(`"${habit.name}" graduated to an existing habit!`);
     }
     renderStacks();
+}
 
-// Shake the other unchecked habits in the same stack
-(result.data.skippedIds || []).forEach(id => {
-    shakeHabitRow(id);
-});
+// Habits above this one in the same stack (in the order shown on
+// the page) that are still unchecked. These are the skipped ones.
+function getSkippedHabitIds(habit) {
+    const stackHabits = habits.filter(h => h.stack_id === habit.stack_id);
+    const index = stackHabits.findIndex(h => h.id === habit.id);
+    return stackHabits
+        .slice(0, index)
+        .filter(h => !h.completed)
+        .map(h => h.id);
 }
 
 // Briefly shakes a habit row (renderStacks must have already run,
